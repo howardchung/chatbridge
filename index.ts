@@ -26,37 +26,53 @@ const roomIds = {
     "Cock & Ball Smashers":"!gsUijJkveRdeBWYqEj:synapse.jrgrover.com",
     "Voice Channels":"!zmZIOfUnkEPMlzdhfp:synapse.jrgrover.com",
     "al dente Board Games Committee":"!CWodsADoorzQLUjJro:synapse.jrgrover.com",
-    "Thomas the Twisted Tea Engine":"!KkCzfyzTazkXiCYpUK:synapse.jrgrover.com"
+    "Thomas the Twisted Tea Engine":"!KkCzfyzTazkXiCYpUK:synapse.jrgrover.com",
+    "#mars-online":"!GyRqqMMBVRXvUefhXe%3Asynapse.jrgrover.com",
+    "ml":"!GTGNWoizAUjtJMTwOJ%3Asynapse.jrgrover.com",
+    "al dente games": "!XgaAMFmvcQWbtVUWIA%3Asynapse.jrgrover.com",
+    "Trivia Team": "!hHHTyTnyStnpZCApny%3Asynapse.jrgrover.com",
+    "crunchy games": "!ANbWczTjVKmmnvVkUi%3Asynapse.jrgrover.com",
 };
 
-const rooms = await matrixClient.getJoinedRooms();
 await matrixClient.startClient({ initialSyncLimit: 0 });
 
-const roomMap = new Map<string, string>();
-
-const forwardingMap = new Map<string, string>([
-    // test chat messenger <-> test chat signal (bidirectional)
+const forwards = [
+    // test chat messenger <-> test chat signal
     ['!XQxntVMpeQjWMrJsWA:synapse.jrgrover.com', '!jCTDogYAFniNVlVfss:synapse.jrgrover.com'],
-    ['!jCTDogYAFniNVlVfss:synapse.jrgrover.com', '!XQxntVMpeQjWMrJsWA:synapse.jrgrover.com'],
     // al dente games <-> al dente games
+    ['!XgaAMFmvcQWbtVUWIA%3Asynapse.jrgrover.com', '!CWodsADoorzQLUjJro:synapse.jrgrover.com'],
     // crunchy games <-> game-night-chat
+    ['!ANbWczTjVKmmnvVkUi%3Asynapse.jrgrover.com', '!ztLlIJJaQZYgrXwODw:synapse.jrgrover.com'],
     // trivia team <-> thomas the tank engine
+    ['!hHHTyTnyStnpZCApny%3Asynapse.jrgrover.com', '!KkCzfyzTazkXiCYpUK:synapse.jrgrover.com'],
     // cock and ball <-> cock and ball
-
-]);
-
-matrixClient.on(RoomEvent.Name, (event) => {
-    // console.log(event.name, event.roomId);
-    roomMap.set(event.name, event.roomId);
-    if (roomMap.size === rooms.joined_rooms.length) {
-        console.log(JSON.stringify(Object.fromEntries(roomMap)));
-    }
+    ['!OcRSWybMwMftGoBPCz:synapse.jrgrover.com', '!gsUijJkveRdeBWYqEj:synapse.jrgrover.com'],
+    // ml <-> mars online
+    ['!GTGNWoizAUjtJMTwOJ%3Asynapse.jrgrover.com', '!GyRqqMMBVRXvUefhXe%3Asynapse.jrgrover.com'],
+]
+const forwardingMap = new Map<string, string>();
+forwards.forEach(([source, target]) => {
+    forwardingMap.set(source, target);
+    forwardingMap.set(target, source);
 });
 
+// const rooms = await matrixClient.getJoinedRooms();
+// const roomMap = new Map<string, string>();
+// matrixClient.on(RoomEvent.Name, (event) => {
+//     // console.log(event.name, event.roomId);
+//     roomMap.set(event.name, event.roomId);
+//     if (roomMap.size === rooms.joined_rooms.length) {
+//         console.log(JSON.stringify(Object.fromEntries(roomMap)));
+//     }
+// });
+
 matrixClient.on(RoomEvent.Timeline, async (event, room) => {
-    console.log(event.event.room_id);
+    // console.log(event.event.room_id);
     if (event.getType() === sdk.EventType.RoomMessage) {
-        // Optionally only filter to new messages by timestamp
+        // only filter to new messages by timestamp
+        if (event.localTimestamp < Date.now() - 5000) {
+            return;
+        }
         // Ignore if sender is Smokestack Cat
         if (event.sender?.userId === '@smokestackcat:synapse.jrgrover.com') {
             return;
@@ -64,6 +80,7 @@ matrixClient.on(RoomEvent.Timeline, async (event, room) => {
         if (forwardingMap.has(event.event.room_id!)) {
             // Prepend the message with the sender's name
             console.log(event.event.content);
+            // TODO use rich text to bold the name because Grover wants that
             if (event?.event?.content?.body && typeof event.getContent().body === "string") {
                 event.event.content.body = `${event.sender?.name}: ${event.getContent().body}`;
             }
