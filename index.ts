@@ -27,11 +27,11 @@ const roomIds = {
     "Voice Channels":"!zmZIOfUnkEPMlzdhfp:synapse.jrgrover.com",
     "al dente Board Games Committee":"!CWodsADoorzQLUjJro:synapse.jrgrover.com",
     "Thomas the Twisted Tea Engine":"!KkCzfyzTazkXiCYpUK:synapse.jrgrover.com",
-    "#mars-online":"!GyRqqMMBVRXvUefhXe%3Asynapse.jrgrover.com",
-    "ml":"!GTGNWoizAUjtJMTwOJ%3Asynapse.jrgrover.com",
-    "al dente games": "!XgaAMFmvcQWbtVUWIA%3Asynapse.jrgrover.com",
-    "Trivia Team": "!hHHTyTnyStnpZCApny%3Asynapse.jrgrover.com",
-    "crunchy games": "!ANbWczTjVKmmnvVkUi%3Asynapse.jrgrover.com",
+    "#mars-online":"!GyRqqMMBVRXvUefhXe:synapse.jrgrover.com",
+    "ml":"!GTGNWoizAUjtJMTwOJ:synapse.jrgrover.com",
+    "al dente games": "!XgaAMFmvcQWbtVUWIA:synapse.jrgrover.com",
+    "Trivia Team": "!hHHTyTnyStnpZCApny:synapse.jrgrover.com",
+    "crunchy games": "!ANbWczTjVKmmnvVkUi:synapse.jrgrover.com",
 };
 
 await matrixClient.startClient({ initialSyncLimit: 0 });
@@ -40,15 +40,15 @@ const forwards = [
     // test chat messenger <-> test chat signal
     ['!XQxntVMpeQjWMrJsWA:synapse.jrgrover.com', '!jCTDogYAFniNVlVfss:synapse.jrgrover.com'],
     // al dente games <-> al dente games
-    ['!XgaAMFmvcQWbtVUWIA%3Asynapse.jrgrover.com', '!CWodsADoorzQLUjJro:synapse.jrgrover.com'],
+    ['!XgaAMFmvcQWbtVUWIA:synapse.jrgrover.com', '!CWodsADoorzQLUjJro:synapse.jrgrover.com'],
     // crunchy games <-> game-night-chat
-    ['!ANbWczTjVKmmnvVkUi%3Asynapse.jrgrover.com', '!ztLlIJJaQZYgrXwODw:synapse.jrgrover.com'],
+    ['!ANbWczTjVKmmnvVkUi:synapse.jrgrover.com', '!ztLlIJJaQZYgrXwODw:synapse.jrgrover.com'],
     // trivia team <-> thomas the tank engine
-    ['!hHHTyTnyStnpZCApny%3Asynapse.jrgrover.com', '!KkCzfyzTazkXiCYpUK:synapse.jrgrover.com'],
+    ['!hHHTyTnyStnpZCApny:synapse.jrgrover.com', '!KkCzfyzTazkXiCYpUK:synapse.jrgrover.com'],
     // cock and ball <-> cock and ball
     ['!OcRSWybMwMftGoBPCz:synapse.jrgrover.com', '!gsUijJkveRdeBWYqEj:synapse.jrgrover.com'],
     // ml <-> mars online
-    ['!GTGNWoizAUjtJMTwOJ%3Asynapse.jrgrover.com', '!GyRqqMMBVRXvUefhXe%3Asynapse.jrgrover.com'],
+    ['!GTGNWoizAUjtJMTwOJ:synapse.jrgrover.com', '!GyRqqMMBVRXvUefhXe:synapse.jrgrover.com'],
 ]
 const forwardingMap = new Map<string, string>();
 forwards.forEach(([source, target]) => {
