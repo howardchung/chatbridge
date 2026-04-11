@@ -1,0 +1,74 @@
+import * as sdk from "matrix-js-sdk";
+import { RoomEvent } from "matrix-js-sdk";
+
+const myUserId = "@smokestackcat:synapse.jrgrover.com";
+const myAccessToken = "***REMOVED***";
+const matrixClient = sdk.createClient({
+    baseUrl: "https://synapse.jrgrover.com",
+    accessToken: myAccessToken,
+    userId: myUserId,
+});
+
+const roomIds = {
+    "Terraforming Mars? I hardly know hars":"!WMSmCfPqsLoLdkwdRZ:synapse.jrgrover.com",
+    "Discord":"!RTHYPqwQvnacsvGXyV:synapse.jrgrover.com",
+    "Signal bridge bot":"!xXIyqkWYUgwBaXKssz:synapse.jrgrover.com",
+    "Meta messenger bridge bot":"!ByIgyZxTnjpGjuIkaI:synapse.jrgrover.com",
+    "Text Channels":"!PYnOJhnCMrWGsLfobW:synapse.jrgrover.com",
+    "Cock & Ball Smashers 🏸🥒":"!OcRSWybMwMftGoBPCz:synapse.jrgrover.com",
+    "test chat messenger":"!XQxntVMpeQjWMrJsWA:synapse.jrgrover.com",
+    "Signal (+12066598742)":"!vBCknRGMtwTxThxKbS:synapse.jrgrover.com",
+    "Facebook Messenger (Smokestack Cat)":"!zOPOGFkSTMEnETIOCX:synapse.jrgrover.com",
+    "test chat signal":"!jCTDogYAFniNVlVfss:synapse.jrgrover.com",
+    "Discord bridge bot":"!CCUpKgkLojPlljqlXq:synapse.jrgrover.com",
+    "#game-night-chat":"!ztLlIJJaQZYgrXwODw:synapse.jrgrover.com",
+    "Cock & Ball Smashers":"!gsUijJkveRdeBWYqEj:synapse.jrgrover.com",
+    "Voice Channels":"!zmZIOfUnkEPMlzdhfp:synapse.jrgrover.com",
+    "al dente Board Games Committee":"!CWodsADoorzQLUjJro:synapse.jrgrover.com",
+    "Thomas the Twisted Tea Engine":"!KkCzfyzTazkXiCYpUK:synapse.jrgrover.com"
+};
+
+const rooms = await matrixClient.getJoinedRooms();
+await matrixClient.startClient({ initialSyncLimit: 0 });
+
+const roomMap = new Map<string, string>();
+
+const forwardingMap = new Map<string, string>([
+    // test chat messenger <-> test chat signal (bidirectional)
+    ['!XQxntVMpeQjWMrJsWA:synapse.jrgrover.com', '!jCTDogYAFniNVlVfss:synapse.jrgrover.com'],
+    ['!jCTDogYAFniNVlVfss:synapse.jrgrover.com', '!XQxntVMpeQjWMrJsWA:synapse.jrgrover.com'],
+    // al dente games <-> al dente games
+    // crunchy games <-> game-night-chat
+    // trivia team <-> thomas the tank engine
+    // cock and ball <-> cock and ball
+
+]);
+
+matrixClient.on(RoomEvent.Name, (event) => {
+    // console.log(event.name, event.roomId);
+    roomMap.set(event.name, event.roomId);
+    if (roomMap.size === rooms.joined_rooms.length) {
+        console.log(JSON.stringify(Object.fromEntries(roomMap)));
+    }
+});
+
+matrixClient.on(RoomEvent.Timeline, async (event, room) => {
+    console.log(event.event.room_id);
+    if (event.getType() === sdk.EventType.RoomMessage) {
+        // Optionally only filter to new messages by timestamp
+        // Ignore if sender is Smokestack Cat
+        if (event.sender?.userId === '@smokestackcat:synapse.jrgrover.com') {
+            return;
+        }
+        if (forwardingMap.has(event.event.room_id!)) {
+            // Prepend the message with the sender's name
+            console.log(event.event.content);
+            if (event?.event?.content?.body && typeof event.getContent().body === "string") {
+                event.event.content.body = `${event.sender?.name}: ${event.getContent().body}`;
+            }
+            const resp = await matrixClient.sendEvent<sdk.EventType.RoomMessage>(forwardingMap.get(event.event.room_id!)!, null, sdk.EventType.RoomMessage, event.getContent(), "");
+            console.log(resp);
+        }
+    }
+});
+

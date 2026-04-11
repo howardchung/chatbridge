@@ -1,0 +1,16 @@
+{
+  "name": "chatbridge",
+  "version": "1.0.0",
+  "description": "",
+  "license": "ISC",
+  "author": "",
+  "type": "commonjs",
+  "main": "index.ts",
+  "type": "module",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "matrix-js-sdk": "^41.3.0"
+  }
+}
