@@ -1,5 +1,6 @@
 import * as sdk from "matrix-js-sdk";
 import { RoomEvent } from "matrix-js-sdk";
+import http from 'node:http';
 
 const myUserId = "@smokestackcat:synapse.jrgrover.com";
 const myAccessToken = "***REMOVED***";
@@ -72,3 +73,8 @@ matrixClient.on(RoomEvent.Timeline, async (event, room) => {
     }
 });
 
+const server = http.createServer((req: any, res: any) => {
+  res.writeHead(200, { 'Content-Type': 'text/plain' });
+  res.end('Hello World\n');
+});
+server.listen(process.env.PORT);
