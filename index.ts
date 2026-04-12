@@ -49,7 +49,8 @@ const forwards = [
     ['!OcRSWybMwMftGoBPCz:synapse.jrgrover.com', '!gsUijJkveRdeBWYqEj:synapse.jrgrover.com'],
     // ml <-> mars online
     ['!GTGNWoizAUjtJMTwOJ:synapse.jrgrover.com', '!GyRqqMMBVRXvUefhXe:synapse.jrgrover.com'],
-]
+];
+
 const forwardingMap = new Map<string, string>();
 forwards.forEach(([source, target]) => {
     forwardingMap.set(source, target);
@@ -70,19 +71,25 @@ matrixClient.on(RoomEvent.Timeline, async (event, room) => {
     // console.log(event.event.room_id);
     if (event.getType() === sdk.EventType.RoomMessage) {
         // only filter to new messages by timestamp
-        if (event.localTimestamp < Date.now() - 5000) {
+        if (event.localTimestamp < Date.now() - 30000) {
             return;
         }
         // Ignore if sender is Smokestack Cat
         if (event.sender?.userId === '@smokestackcat:synapse.jrgrover.com') {
             return;
         }
+        // TODO Maybe limit to only howard's weekly message for trivia messenger -> trivia signal
         if (forwardingMap.has(event.event.room_id!)) {
+            console.log(event.getContent());
             // Prepend the message with the sender's name
-            console.log(event.event.content);
-            // TODO use rich text to bold the name because Grover wants that
-            if (event?.event?.content?.body && typeof event.getContent().body === "string") {
-                event.event.content.body = `${event.sender?.name}: ${event.getContent().body}`;
+            if (event.getContent().body && typeof event.getContent().body === "string") {
+                // Simple text case
+                // TODO convert to rich text to bold the name because Grover wants that
+                event.getContent().body = `${event.sender?.name}: ${event.getContent().body}`;
+            }
+            if (event.getContent().formatted_body && typeof event.getContent().formatted_body === "string") {
+                // Rich text case
+                event.getContent().formatted_body = `<b>${event.sender?.name}:</b> ${event.getContent().formatted_body}`;
             }
             const resp = await matrixClient.sendEvent<sdk.EventType.RoomMessage>(forwardingMap.get(event.event.room_id!)!, null, sdk.EventType.RoomMessage, event.getContent(), "");
             console.log(resp);
