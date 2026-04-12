@@ -78,7 +78,11 @@ matrixClient.on(RoomEvent.Timeline, async (event, room) => {
         if (event.sender?.userId === '@smokestackcat:synapse.jrgrover.com') {
             return;
         }
+        // Only unidirectional signal -> messenger for trivia chat?
         // TODO Maybe limit to only howard's weekly message for trivia messenger -> trivia signal
+        if (event.getRoomId() === '!hHHTyTnyStnpZCApny:synapse.jrgrover.com') {
+            return;
+        }
         if (forwardingMap.has(event.event.room_id!)) {
             console.log(event.getContent());
             // Prepend the message with the sender's name
