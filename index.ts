@@ -39,15 +39,15 @@ await matrixClient.startClient({ initialSyncLimit: 0 });
 const forwards = [
     // test chat messenger <-> test chat signal
     ['!XQxntVMpeQjWMrJsWA:synapse.jrgrover.com', '!jCTDogYAFniNVlVfss:synapse.jrgrover.com'],
-    // al dente games <-> al dente games
+    // al dente games (messenger) <-> al dente games (signal)
     ['!XgaAMFmvcQWbtVUWIA:synapse.jrgrover.com', '!CWodsADoorzQLUjJro:synapse.jrgrover.com'],
-    // crunchy games <-> game-night-chat
+    // crunchy games (messenger)<-> game-night-chat (discord)
     ['!ANbWczTjVKmmnvVkUi:synapse.jrgrover.com', '!ztLlIJJaQZYgrXwODw:synapse.jrgrover.com'],
-    // trivia team <-> thomas the tank engine
+    // trivia team (messenger) <-> thomas the tank engine (signal)
     ['!hHHTyTnyStnpZCApny:synapse.jrgrover.com', '!KkCzfyzTazkXiCYpUK:synapse.jrgrover.com'],
-    // cock and ball <-> cock and ball
+    // cock and ball (signal) <-> cock and ball (messenger)
     ['!OcRSWybMwMftGoBPCz:synapse.jrgrover.com', '!gsUijJkveRdeBWYqEj:synapse.jrgrover.com'],
-    // ml <-> mars online
+    // ml (messenger) <-> mars-online (discord)
     ['!GTGNWoizAUjtJMTwOJ:synapse.jrgrover.com', '!GyRqqMMBVRXvUefhXe:synapse.jrgrover.com'],
 ];
 
@@ -78,9 +78,16 @@ matrixClient.on(RoomEvent.Timeline, async (event, room) => {
         if (event.sender?.userId === '@smokestackcat:synapse.jrgrover.com') {
             return;
         }
-        // Only unidirectional signal -> messenger for trivia chat?
-        // TODO Maybe limit to only howard's weekly message for trivia messenger -> trivia signal
+        // Don't need to forward messenger -> signal for trivia chat
         if (event.getRoomId() === '!hHHTyTnyStnpZCApny:synapse.jrgrover.com') {
+            return;
+        }
+        // If this is a signal chat with emma and message wasn't sent by howard (or anyone opting into forwarding)
+        // don't forward to messenger
+        const isSignalEmmaChat = event.event.room_id === '!KkCzfyzTazkXiCYpUK:synapse.jrgrover.com' ||
+            event.event.room_id === '!OcRSWybMwMftGoBPCz:synapse.jrgrover.com' ||
+            event.event.room_id === '!CWodsADoorzQLUjJro:synapse.jrgrover.com';
+        if (isSignalEmmaChat && event.sender?.userId !== '@howard:synapse.jrgrover.com') {
             return;
         }
         if (forwardingMap.has(event.event.room_id!)) {
