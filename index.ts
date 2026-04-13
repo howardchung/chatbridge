@@ -87,7 +87,7 @@ matrixClient.on(RoomEvent.Timeline, async (event, room) => {
         const isSignalEmmaChat = event.event.room_id === '!KkCzfyzTazkXiCYpUK:synapse.jrgrover.com' ||
             event.event.room_id === '!OcRSWybMwMftGoBPCz:synapse.jrgrover.com' ||
             event.event.room_id === '!CWodsADoorzQLUjJro:synapse.jrgrover.com';
-        if (isSignalEmmaChat && event.sender?.userId !== '@howard:synapse.jrgrover.com') {
+        if (isSignalEmmaChat && event.sender?.userId !== '@signal_c9769178-fc44-4541-b40e-4c9cda97f235:synapse.jrgrover.com') {
             return;
         }
         if (forwardingMap.has(event.event.room_id!)) {
