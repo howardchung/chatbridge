@@ -11,28 +11,52 @@ const matrixClient = sdk.createClient({
 });
 
 const roomIds = {
-    "Terraforming Mars? I hardly know hars":"!WMSmCfPqsLoLdkwdRZ:synapse.jrgrover.com",
-    "Discord":"!RTHYPqwQvnacsvGXyV:synapse.jrgrover.com",
-    "Signal bridge bot":"!xXIyqkWYUgwBaXKssz:synapse.jrgrover.com",
-    "Meta messenger bridge bot":"!ByIgyZxTnjpGjuIkaI:synapse.jrgrover.com",
-    "Text Channels":"!PYnOJhnCMrWGsLfobW:synapse.jrgrover.com",
-    "Cock & Ball Smashers 🏸🥒":"!OcRSWybMwMftGoBPCz:synapse.jrgrover.com",
-    "test chat messenger":"!XQxntVMpeQjWMrJsWA:synapse.jrgrover.com",
-    "Signal (+12066598742)":"!vBCknRGMtwTxThxKbS:synapse.jrgrover.com",
-    "Facebook Messenger (Smokestack Cat)":"!zOPOGFkSTMEnETIOCX:synapse.jrgrover.com",
-    "test chat signal":"!jCTDogYAFniNVlVfss:synapse.jrgrover.com",
-    "Discord bridge bot":"!CCUpKgkLojPlljqlXq:synapse.jrgrover.com",
-    "#game-night-chat":"!ztLlIJJaQZYgrXwODw:synapse.jrgrover.com",
-    "Cock & Ball Smashers":"!gsUijJkveRdeBWYqEj:synapse.jrgrover.com",
-    "Voice Channels":"!zmZIOfUnkEPMlzdhfp:synapse.jrgrover.com",
-    "al dente Board Games Committee":"!CWodsADoorzQLUjJro:synapse.jrgrover.com",
-    "Thomas the Twisted Tea Engine":"!KkCzfyzTazkXiCYpUK:synapse.jrgrover.com",
-    "#mars-online":"!GyRqqMMBVRXvUefhXe:synapse.jrgrover.com",
-    "ml":"!GTGNWoizAUjtJMTwOJ:synapse.jrgrover.com",
-    "al dente games": "!XgaAMFmvcQWbtVUWIA:synapse.jrgrover.com",
-    "Trivia Team": "!hHHTyTnyStnpZCApny:synapse.jrgrover.com",
-    "crunchy games": "!ANbWczTjVKmmnvVkUi:synapse.jrgrover.com",
+    "!WMSmCfPqsLoLdkwdRZ:synapse.jrgrover.com": "Terraforming Mars? I hardly know hars",
+    "!RTHYPqwQvnacsvGXyV:synapse.jrgrover.com": "Discord",
+    "!xXIyqkWYUgwBaXKssz:synapse.jrgrover.com": "Signal bridge bot",
+    "!ByIgyZxTnjpGjuIkaI:synapse.jrgrover.com": "Meta messenger bridge bot",
+    "!PYnOJhnCMrWGsLfobW:synapse.jrgrover.com": "Text Channels",
+    "!OcRSWybMwMftGoBPCz:synapse.jrgrover.com": "Cock & Ball Smashers 🏸🥒",
+    "!XQxntVMpeQjWMrJsWA:synapse.jrgrover.com": "test chat messenger",
+    "!vBCknRGMtwTxThxKbS:synapse.jrgrover.com": "Signal (+12066598742)",
+    "!zOPOGFkSTMEnETIOCX:synapse.jrgrover.com": "Facebook Messenger (Smokestack Cat)",
+    "!jCTDogYAFniNVlVfss:synapse.jrgrover.com": "test chat signal",
+    "!CCUpKgkLojPlljqlXq:synapse.jrgrover.com": "Discord bridge bot",
+    "!ztLlIJJaQZYgrXwODw:synapse.jrgrover.com": "#game-night-chat",
+    "!gsUijJkveRdeBWYqEj:synapse.jrgrover.com": "Cock & Ball Smashers",
+    "!zmZIOfUnkEPMlzdhfp:synapse.jrgrover.com": "Voice Channels",
+    "!CWodsADoorzQLUjJro:synapse.jrgrover.com": "al dente Board Games Committee",
+    "!KkCzfyzTazkXiCYpUK:synapse.jrgrover.com": "Thomas the Twisted Tea Engine",
+    "!GyRqqMMBVRXvUefhXe:synapse.jrgrover.com": "#mars-online",
+    "!GTGNWoizAUjtJMTwOJ:synapse.jrgrover.com": "ml",
+    "!XgaAMFmvcQWbtVUWIA:synapse.jrgrover.com": "al dente games",
+    "!hHHTyTnyStnpZCApny:synapse.jrgrover.com": "Trivia Team",
+    "!ANbWczTjVKmmnvVkUi:synapse.jrgrover.com": "crunchy games",
 };
+
+const sourceNames = {
+    "!WMSmCfPqsLoLdkwdRZ:synapse.jrgrover.com": "Discord",
+    "!RTHYPqwQvnacsvGXyV:synapse.jrgrover.com": "Discord",
+    "!xXIyqkWYUgwBaXKssz:synapse.jrgrover.com": "Signal",
+    "!ByIgyZxTnjpGjuIkaI:synapse.jrgrover.com": "Messenger",
+    "!PYnOJhnCMrWGsLfobW:synapse.jrgrover.com": "Discord",
+    "!OcRSWybMwMftGoBPCz:synapse.jrgrover.com": "Signal",
+    "!XQxntVMpeQjWMrJsWA:synapse.jrgrover.com": "Messenger",
+    "!vBCknRGMtwTxThxKbS:synapse.jrgrover.com": "Signal",
+    "!zOPOGFkSTMEnETIOCX:synapse.jrgrover.com": "Messenger",
+    "!jCTDogYAFniNVlVfss:synapse.jrgrover.com": "Signal",
+    "!CCUpKgkLojPlljqlXq:synapse.jrgrover.com": "Discord",
+    "!ztLlIJJaQZYgrXwODw:synapse.jrgrover.com": "Discord",
+    "!gsUijJkveRdeBWYqEj:synapse.jrgrover.com": "Messenger",
+    "!zmZIOfUnkEPMlzdhfp:synapse.jrgrover.com": "Discord",
+    "!CWodsADoorzQLUjJro:synapse.jrgrover.com": "Signal",
+    "!KkCzfyzTazkXiCYpUK:synapse.jrgrover.com": "Signal",
+    "!GyRqqMMBVRXvUefhXe:synapse.jrgrover.com": "Discord",
+    "!GTGNWoizAUjtJMTwOJ:synapse.jrgrover.com": "Messenger",
+    "!XgaAMFmvcQWbtVUWIA:synapse.jrgrover.com": "Messenger",
+    "!hHHTyTnyStnpZCApny:synapse.jrgrover.com": "Messenger",
+    "!ANbWczTjVKmmnvVkUi:synapse.jrgrover.com": "Messenger",
+}
 
 await matrixClient.startClient({ initialSyncLimit: 0 });
 
@@ -60,8 +84,7 @@ forwards.forEach(([source, target]) => {
 // const rooms = await matrixClient.getJoinedRooms();
 // const roomMap = new Map<string, string>();
 // matrixClient.on(RoomEvent.Name, (event) => {
-//     // console.log(event.name, event.roomId);
-//     roomMap.set(event.name, event.roomId);
+//     roomMap.set(event.roomId, event.name);
 //     if (roomMap.size === rooms.joined_rooms.length) {
 //         console.log(JSON.stringify(Object.fromEntries(roomMap)));
 //     }
@@ -82,25 +105,32 @@ matrixClient.on(RoomEvent.Timeline, async (event, room) => {
         if (event.getRoomId() === '!hHHTyTnyStnpZCApny:synapse.jrgrover.com') {
             return;
         }
-        // If this is a signal chat with emma and message wasn't sent by howard (or anyone opting into forwarding)
-        // don't forward to messenger
+        const isHowardMessage = event.sender?.userId === '@signal_c9769178-fc44-4541-b40e-4c9cda97f235:synapse.jrgrover.com';
         const isSignalEmmaChat = event.event.room_id === '!KkCzfyzTazkXiCYpUK:synapse.jrgrover.com' ||
             event.event.room_id === '!OcRSWybMwMftGoBPCz:synapse.jrgrover.com' ||
             event.event.room_id === '!CWodsADoorzQLUjJro:synapse.jrgrover.com';
-        if (isSignalEmmaChat && event.sender?.userId !== '@signal_c9769178-fc44-4541-b40e-4c9cda97f235:synapse.jrgrover.com') {
+        // Only forward Howard messages for trivia signal -> messenger
+        if (event.getRoomId() === '!KkCzfyzTazkXiCYpUK:synapse.jrgrover.com' && !isHowardMessage) {
             return;
         }
         if (forwardingMap.has(event.event.room_id!)) {
             console.log(event.getContent());
             // Prepend the message with the sender's name
-            if (event.getContent().body && typeof event.getContent().body === "string") {
-                // Simple text case
-                // TODO convert to rich text to bold the name because Grover wants that
-                event.getContent().body = `${event.sender?.name}: ${event.getContent().body}`;
-            }
+            const source = sourceNames[event.event.room_id! as keyof typeof sourceNames];
+            const nameWithSource = `${event.sender?.name}${source ? ` (${source})` : ''}`;
             if (event.getContent().formatted_body && typeof event.getContent().formatted_body === "string") {
                 // Rich text case
-                event.getContent().formatted_body = `<b>${event.sender?.name}:</b> ${event.getContent().formatted_body}`;
+                event.getContent().formatted_body = `<b>${nameWithSource}:</b> ${event.getContent().formatted_body}`;
+            } else if (event.getContent().body && typeof event.getContent().body === "string") {
+                // Simple text case
+                event.getContent().body = `${nameWithSource}: ${event.getContent().body}`;
+                // TODO convert to rich text to bold the name because Grover wants that
+                event.getContent().formatted_body = `<b>${nameWithSource}:</b> ${event.getContent().body}`;
+            }
+            if (isSignalEmmaChat && !isHowardMessage) {
+                // Redact messages in Emma chats
+                event.getContent().body = `${nameWithSource} sent a message.`;
+                event.getContent().formatted_body = `${nameWithSource} sent a message.`;
             }
             const resp = await matrixClient.sendEvent<sdk.EventType.RoomMessage>(forwardingMap.get(event.event.room_id!)!, null, sdk.EventType.RoomMessage, event.getContent(), "");
             console.log(resp);
