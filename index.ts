@@ -68,7 +68,7 @@ const forwards = [
     // crunchy games (messenger)<-> game-night-chat (discord)
     ['!ANbWczTjVKmmnvVkUi:synapse.jrgrover.com', '!ztLlIJJaQZYgrXwODw:synapse.jrgrover.com'],
     // trivia team (messenger) <-> thomas the tank engine (signal)
-    ['!hHHTyTnyStnpZCApny:synapse.jrgrover.com', '!KkCzfyzTazkXiCYpUK:synapse.jrgrover.com'],
+    // ['!hHHTyTnyStnpZCApny:synapse.jrgrover.com', '!KkCzfyzTazkXiCYpUK:synapse.jrgrover.com'],
     // cock and ball (signal) <-> cock and ball (messenger)
     ['!OcRSWybMwMftGoBPCz:synapse.jrgrover.com', '!gsUijJkveRdeBWYqEj:synapse.jrgrover.com'],
     // ml (messenger) <-> mars-online (discord)
@@ -101,18 +101,10 @@ matrixClient.on(RoomEvent.Timeline, async (event, room) => {
         if (event.sender?.userId === '@smokestackcat:synapse.jrgrover.com') {
             return;
         }
-        // Don't need to forward messenger -> signal for trivia chat
-        if (event.getRoomId() === '!hHHTyTnyStnpZCApny:synapse.jrgrover.com') {
-            return;
-        }
         const isHowardMessage = event.sender?.userId === '@signal_c9769178-fc44-4541-b40e-4c9cda97f235:synapse.jrgrover.com';
         const isSignalEmmaChat = event.event.room_id === '!KkCzfyzTazkXiCYpUK:synapse.jrgrover.com' ||
             event.event.room_id === '!OcRSWybMwMftGoBPCz:synapse.jrgrover.com' ||
             event.event.room_id === '!CWodsADoorzQLUjJro:synapse.jrgrover.com';
-        // Only forward Howard messages for trivia signal -> messenger
-        if (event.getRoomId() === '!KkCzfyzTazkXiCYpUK:synapse.jrgrover.com' && !isHowardMessage) {
-            return;
-        }
         if (forwardingMap.has(event.event.room_id!)) {
             console.log(event.getContent());
             // Prepend the message with the sender's name
