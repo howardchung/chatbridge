@@ -13,8 +13,6 @@ WORKDIR /app
 ENV DATA_DIR=/data
 ENV SEED_DATA_DIR=/app/seed-data
 ENV FORWARDS_FILE=/app/forwards.json
-ENV PORT=5000
-EXPOSE 5000
 VOLUME ["/data"]
 
 ENTRYPOINT ["/usr/local/bin/chatbridge"]
