@@ -1,9 +1,7 @@
-*
-!chatbridge
-!forwards.json
-!web
-!web/**
-!data
-!data/**
+.git
+.env
+lib
+chatbridge
+scripts
 data/*.db-wal
 data/*.db-shm
