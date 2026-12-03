@@ -7,6 +7,7 @@ RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
 
 COPY chatbridge /usr/local/bin/chatbridge
 COPY forwards.json /app/forwards.json
+COPY web/ /app/web/
 COPY data/ /app/seed-data/
 
 WORKDIR /app

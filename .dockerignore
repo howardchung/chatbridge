@@ -1,6 +1,8 @@
 *
 !chatbridge
 !forwards.json
+!web
+!web/**
 !data
 !data/**
 data/*.db-wal
