@@ -98,6 +98,30 @@ func (s *PersistentState) ListRedactSenders() []string {
 	return out
 }
 
+func (s *PersistentState) AddRedactSender(senderID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, existing := range s.RedactSenders {
+		if existing == senderID {
+			return nil
+		}
+	}
+	s.RedactSenders = append(s.RedactSenders, senderID)
+	return s.saveLocked()
+}
+
+func (s *PersistentState) RemoveRedactSender(senderID string) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i, existing := range s.RedactSenders {
+		if existing == senderID {
+			s.RedactSenders = append(s.RedactSenders[:i], s.RedactSenders[i+1:]...)
+			return true, s.saveLocked()
+		}
+	}
+	return false, nil
+}
+
 func (s *PersistentState) ShouldRedactSender(senderID string) bool {
 	s.mu.RLock()
 	defer s.mu.RUnlock()

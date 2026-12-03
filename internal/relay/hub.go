@@ -37,6 +37,13 @@ type RoomSummary struct {
 	Platform string `json:"platform"`
 }
 
+type UserSummary struct {
+	UserID   string `json:"userId"`
+	Name     string `json:"name"`
+	Source   string `json:"source"`
+	Platform string `json:"platform"`
+}
+
 type BridgeEntry struct {
 	Platform  string
 	Label     string
@@ -353,4 +360,39 @@ func (h *Hub) ListRooms(ctx context.Context) []RoomSummary {
 		return rooms[i].Name < rooms[j].Name
 	})
 	return rooms
+}
+
+func (h *Hub) ListUsers(ctx context.Context) []UserSummary {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+
+	var users []UserSummary
+	for _, entry := range h.Bridges {
+		rows, err := entry.Bridge.DB.Query(ctx, "SELECT id, name FROM ghost WHERE id != ''")
+		if err != nil {
+			continue
+		}
+		for rows.Next() {
+			var uid, name string
+			if rows.Scan(&uid, &name) == nil && uid != "" {
+				if name == "" {
+					name = uid
+				}
+				users = append(users, UserSummary{
+					UserID:   fmt.Sprintf("%s:%s", entry.Platform, uid),
+					Name:     name,
+					Source:   entry.Label,
+					Platform: entry.Platform,
+				})
+			}
+		}
+		rows.Close()
+	}
+	sort.Slice(users, func(i, j int) bool {
+		if users[i].Source != users[j].Source {
+			return users[i].Source < users[j].Source
+		}
+		return strings.ToLower(users[i].Name) < strings.ToLower(users[j].Name)
+	})
+	return users
 }

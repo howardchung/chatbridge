@@ -135,6 +135,7 @@ func (s *Server) Handler() http.Handler {
 		writeJSON(w, 200, map[string]any{
 			"bridges":       bridges,
 			"rooms":         s.hub.ListRooms(ctx),
+			"users":         s.hub.ListUsers(ctx),
 			"forwards":      s.hub.State.ListForwards(),
 			"redactSenders": s.hub.State.ListRedactSenders(),
 		})
@@ -309,6 +310,40 @@ func (s *Server) Handler() http.Handler {
 		writeJSON(w, 201, created)
 	})
 
+	mux.HandleFunc("POST /api/redact", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			SenderID string `json:"senderId"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			writeJSON(w, 400, map[string]string{"error": err.Error()})
+			return
+		}
+		id := strings.TrimSpace(body.SenderID)
+		if id == "" {
+			writeJSON(w, 400, map[string]string{"error": "senderId is required"})
+			return
+		}
+		if err := s.hub.State.AddRedactSender(id); err != nil {
+			writeJSON(w, 500, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, 201, map[string]any{"ok": true, "redactSenders": s.hub.State.ListRedactSenders()})
+	})
+
+	mux.HandleFunc("DELETE /api/redact/{id}", func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		ok, err := s.hub.State.RemoveRedactSender(id)
+		if err != nil {
+			writeJSON(w, 500, map[string]string{"error": err.Error()})
+			return
+		}
+		if !ok {
+			writeJSON(w, 404, map[string]bool{"ok": false})
+			return
+		}
+		writeJSON(w, 200, map[string]bool{"ok": true})
+	})
+
 	mux.HandleFunc("DELETE /api/forwards/{id}", func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		ok, err := s.hub.State.RemoveForward(id)
@@ -422,6 +457,25 @@ const setupHTML = `<!doctype html>
     </div>
   </div>
 
+  <div class="card" style="margin-top:24px;">
+    <h2>Redacted Users</h2>
+    <div id="redact-list" style="margin-bottom:16px;"></div>
+    <div class="step-box">
+      <div class="muted" style="margin-bottom:8px;">Hide message contents from a specific user (replaced with "&lt;Name&gt; sent a message."):</div>
+      <div class="grid" style="margin-bottom:8px;">
+        <div>
+          <label class="muted">Pick known user</label>
+          <select id="redactUserSelect"></select>
+        </div>
+        <div>
+          <label class="muted">Or enter user ID (e.g. signal:&lt;uuid&gt;)</label>
+          <input id="redactUserInput" placeholder="signal:c5009701-43b0-4a6a-875a-204b140019d1" />
+        </div>
+      </div>
+      <button onclick="addRedactSender()">Add Redacted User</button>
+    </div>
+  </div>
+
 <script>
 async function api(path, opts = {}) {
   const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
@@ -495,6 +549,23 @@ async function refreshAll() {
         const labelB = b ? '[' + b.source + '] ' + b.name : f.roomB;
         return '<div class="pair-item"><div><b>' + labelA + '</b> &harr; <b>' + labelB + '</b></div>' +
           '<button class="danger" onclick="removeForward(\'' + f.id + '\')">Remove</button></div>';
+      }).join('');
+    }
+    const users = status.users || [];
+    const userMap = new Map(users.map(u => [u.userId, u]));
+    const userOpts = users.map(u => '<option value="' + u.userId + '">[' + u.source + '] ' + u.name + '</option>').join('');
+    document.getElementById('redactUserSelect').innerHTML = '<option value="">-- Select a user --</option>' + userOpts;
+
+    const redacted = status.redactSenders || [];
+    const redactEl = document.getElementById('redact-list');
+    if (redacted.length === 0) {
+      redactEl.innerHTML = '<div class="muted">No redacted users configured.</div>';
+    } else {
+      redactEl.innerHTML = redacted.map(uid => {
+        const u = userMap.get(uid);
+        const label = u ? '[' + u.source + '] ' + u.name + ' <span class="muted">(' + uid + ')</span>' : uid;
+        return '<div class="pair-item"><div><b>' + label + '</b></div>' +
+          '<button class="danger" onclick="removeRedactSender(\'' + uid + '\')">Remove</button></div>';
       }).join('');
     }
   } catch (e) {
@@ -609,6 +680,27 @@ async function addForward() {
 
 async function removeForward(id) {
   await api('/api/forwards/' + encodeURIComponent(id), { method: 'DELETE' });
+  refreshAll();
+}
+
+async function addRedactSender() {
+  const manual = document.getElementById('redactUserInput').value.trim();
+  const selected = document.getElementById('redactUserSelect').value;
+  const senderId = manual || selected;
+  if (!senderId) {
+    alert('Select a user or enter a user ID.');
+    return;
+  }
+  await api('/api/redact', {
+    method: 'POST',
+    body: JSON.stringify({ senderId }),
+  });
+  document.getElementById('redactUserInput').value = '';
+  refreshAll();
+}
+
+async function removeRedactSender(id) {
+  await api('/api/redact/' + encodeURIComponent(id), { method: 'DELETE' });
   refreshAll();
 }
 
