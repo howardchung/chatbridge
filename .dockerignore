@@ -1,7 +1,7 @@
 .git
 .env
-lib
 chatbridge
+lib/*.a
 scripts
 data/*.db-wal
 data/*.db-shm

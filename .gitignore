@@ -1,5 +1,5 @@
 .env
-lib
 chatbridge
+lib/*.a
 data/*.db-wal
 data/*.db-shm
