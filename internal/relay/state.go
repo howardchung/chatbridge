@@ -48,6 +48,16 @@ func (s *PersistentState) saveLocked() error {
 	return os.WriteFile(s.path, append(raw, '\n'), 0o600)
 }
 
+func (s *PersistentState) MarshalPrettyJSON() ([]byte, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	raw, err := json.MarshalIndent(s, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	return append(raw, '\n'), nil
+}
+
 func (s *PersistentState) ListForwards() []ForwardPair {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
