@@ -1,7 +1,4 @@
-node_modules
 .env
-.venv
-bin
 lib
 data/*.db-wal
 data/*.db-shm

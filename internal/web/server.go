@@ -82,19 +82,16 @@ func toStepResponse(loginID string, step *bridgev2.LoginStep) stepResponse {
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
+	serveSetup := func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/" && r.URL.Path != "/setup" {
 			http.NotFound(w, r)
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write([]byte(setupHTML))
-	})
-
-	mux.HandleFunc("GET /setup", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = w.Write([]byte(setupHTML))
-	})
+	}
+	mux.HandleFunc("GET /", serveSetup)
+	mux.HandleFunc("GET /setup", serveSetup)
 
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]any{"ok": true, "mode": "single-binary-go"})

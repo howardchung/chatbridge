@@ -269,7 +269,7 @@ func (h *Hub) findPortalByStableKey(ctx context.Context, key string) (*BridgeEnt
 		return nil, nil
 	}
 	for _, p := range portals {
-		if matchesSelector(key, platform, string(p.ID), p.Name) || string(p.ID) == rest {
+		if string(p.ID) == rest {
 			return entry, p
 		}
 	}
@@ -285,8 +285,9 @@ func (h *Hub) RelayMessage(sourceConn *RelayMatrixConnector, sourceRoomID id.Roo
 		return
 	}
 
-	targetKey, pair := h.State.FindTarget(sourceConn.Platform, string(sourcePortal.ID), sourcePortal.Name)
-	if targetKey == "" || pair == nil {
+	sourceKey := fmt.Sprintf("%s:%s", sourceConn.Platform, sourcePortal.ID)
+	targetKey := h.State.FindTarget(sourceKey)
+	if targetKey == "" {
 		return
 	}
 
@@ -301,7 +302,7 @@ func (h *Hub) RelayMessage(sourceConn *RelayMatrixConnector, sourceRoomID id.Roo
 	if nativeUID, ok := sourceConn.ParseGhostMXID(sender); ok {
 		senderKey = fmt.Sprintf("%s:%s", sourceConn.Platform, nativeUID)
 	}
-	redact := h.State.ShouldRedactSender(senderKey, string(sender), senderName)
+	redact := h.State.ShouldRedactSender(senderKey)
 
 	msgContent := formatRelayedContent(senderName, sourceConn.Label, orig, redact)
 	evt := &event.Event{

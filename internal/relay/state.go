@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"strings"
 	"sync"
 )
 
@@ -81,23 +80,6 @@ func (s *PersistentState) RemoveForward(id string) (bool, error) {
 	return false, nil
 }
 
-func normalizeName(s string) string {
-	s = strings.TrimSpace(strings.ToLower(s))
-	return strings.TrimPrefix(s, "#")
-}
-
-func matchesSelector(selector, platform, portalID, portalName string) bool {
-	if selector == platform+":"+portalID {
-		return true
-	}
-	namePrefix := platform + ":name:"
-	if strings.HasPrefix(selector, namePrefix) && portalName != "" {
-		want := normalizeName(strings.TrimPrefix(selector, namePrefix))
-		return want == normalizeName(portalName)
-	}
-	return false
-}
-
 func (s *PersistentState) ListRedactSenders() []string {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -106,41 +88,27 @@ func (s *PersistentState) ListRedactSenders() []string {
 	return out
 }
 
-func (s *PersistentState) ShouldRedactSender(senderKey, rawMXID, senderName string) bool {
+func (s *PersistentState) ShouldRedactSender(senderID string) bool {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	if len(s.RedactSenders) == 0 {
-		return false
-	}
-	keyLower := strings.ToLower(senderKey)
-	mxidLower := strings.ToLower(rawMXID)
-	nameLower := strings.TrimSpace(strings.ToLower(senderName))
-	firstWord := strings.Fields(nameLower)
-	for _, entry := range s.RedactSenders {
-		want := strings.TrimSpace(strings.ToLower(entry))
-		if want == "" {
-			continue
-		}
-		if keyLower == want || mxidLower == want || nameLower == want || (len(firstWord) > 0 && firstWord[0] == want) {
+	for _, id := range s.RedactSenders {
+		if id == senderID {
 			return true
 		}
 	}
 	return false
 }
 
-func (s *PersistentState) FindTarget(platform, portalID, portalName string) (string, *ForwardPair) {
+func (s *PersistentState) FindTarget(roomID string) string {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	for i := range s.Forwards {
-		f := &s.Forwards[i]
-		if matchesSelector(f.RoomA, platform, portalID, portalName) {
-			cp := *f
-			return f.RoomB, &cp
+	for _, f := range s.Forwards {
+		if f.RoomA == roomID {
+			return f.RoomB
 		}
-		if matchesSelector(f.RoomB, platform, portalID, portalName) {
-			cp := *f
-			return f.RoomA, &cp
+		if f.RoomB == roomID {
+			return f.RoomA
 		}
 	}
-	return "", nil
+	return ""
 }
