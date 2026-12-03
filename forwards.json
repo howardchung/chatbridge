@@ -1,0 +1,32 @@
+{
+  "redactSenders": [
+    "signal:c5009701-43b0-4a6a-875a-204b140019d1"
+  ],
+  "forwards": [
+    {
+      "id": "6cb05a638ab3",
+      "roomA": "meta:2393160971110800",
+      "roomB": "signal:uRdqzVi5LsLAcc7WxJMWlN11EG3OQcLeQt5934XFrOU="
+    },
+    {
+      "id": "9de963245496",
+      "roomA": "meta:6809877469078334",
+      "roomB": "signal:5CkqP58zbXNEbb3J1sdblEGIJg/qfe+7F+ghbHMgF/I="
+    },
+    {
+      "id": "2b121144f0e4",
+      "roomA": "meta:1544069810584430",
+      "roomB": "discord:1335801202222567444"
+    },
+    {
+      "id": "8ed0aaa72226",
+      "roomA": "meta:5730349690332096",
+      "roomB": "discord:1317043628333334578"
+    },
+    {
+      "id": "5dca7ebb8c57",
+      "roomA": "meta:6031721990230405",
+      "roomB": "signal:uACAXX6nmXDqT+7A70yKhxNAB7qUM1xEegElkUFhW0I="
+    }
+  ]
+}

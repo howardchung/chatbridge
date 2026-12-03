@@ -1,0 +1,14 @@
+.git
+.venv
+node_modules
+bin
+lib
+index.ts
+package.json
+package-lock.json
+src
+scripts
+cmd
+internal
+go.mod
+go.sum
