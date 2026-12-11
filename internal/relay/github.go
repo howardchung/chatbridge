@@ -41,6 +41,9 @@ func githubCommitterFromEnv() *githubCommitter {
 		token = strings.TrimSpace(os.Getenv("GH_TOKEN"))
 	}
 	if token == "" {
+		token = strings.TrimSpace(os.Getenv("GITHUB_ACCESS_TOKEN"))
+	}
+	if token == "" {
 		return nil
 	}
 	repo := strings.TrimSpace(os.Getenv("GITHUB_REPO"))
