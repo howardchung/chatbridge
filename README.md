@@ -108,3 +108,17 @@ git push dokku master
 ```
 
 On first boot, any `data/*.db` files present in `/app/seed-data/` are copied into the persistent `/data/` volume only if they don't already exist. The databases contain platform credentials, so they are **not committed to git** (gitignored) — either log in fresh via the setup panel on first boot, or supply seed databases locally outside of git; live ratcheted keys then persist in the volume across deploys.
+
+### Deploying seed databases to Dokku only
+
+Dokku deploys are git pushes, so to ship the seed databases in a deploy without ever pushing them to GitHub, they travel on a local dokku-only branch (`dokku-deploy` = `master` + the DB files) that is pushed **only** to the dokku remote, as its `master`:
+
+```bash
+git switch dokku-deploy
+git merge master                                        # bring in the latest code
+git add -f data/*.db && git commit -m "Update seed databases"  # only if the DBs changed
+git push --force dokku dokku-deploy:master              # deploys; GitHub untouched
+git switch master
+```
+
+Never push `dokku-deploy` (or a refspec pointing at it) to `origin`.
