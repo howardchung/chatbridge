@@ -70,6 +70,7 @@ func NewHub(dataDir, forwardsPath string, log zerolog.Logger) (*Hub, error) {
 	if err != nil {
 		return nil, err
 	}
+	st.SetLogger(log)
 	media := NewMediaStore(ServerName)
 	return &Hub{
 		DataDir: dataDir,

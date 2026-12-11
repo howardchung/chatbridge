@@ -58,7 +58,7 @@
   </div>
 
   <div class="card">
-    <h2>Chat Forwarding Pairs <span class="row"><button class="secondary" onclick="window.location='/api/forwards/export'">Export forwards.json</button><button class="secondary" onclick="syncAndRefresh()">Refresh Chats</button></span></h2>
+    <h2>Chat Forwarding Pairs <span class="row"><button class="secondary" onclick="syncAndRefresh()">Refresh Chats</button></span></h2>
     <div id="forwards-list" style="margin-bottom:16px;"></div>
 
     <div class="step-box">
@@ -291,15 +291,23 @@ async function addForward() {
     alert('Select two different chats to pair.');
     return;
   }
-  await api('/api/forwards', {
-    method: 'POST',
-    body: JSON.stringify({ roomA, roomB }),
-  });
+  try {
+    await api('/api/forwards', {
+      method: 'POST',
+      body: JSON.stringify({ roomA, roomB }),
+    });
+  } catch (e) {
+    alert('Saved locally, but committing forwards.json to GitHub failed: ' + e.message);
+  }
   refreshAll();
 }
 
 async function removeForward(id) {
-  await api('/api/forwards/' + encodeURIComponent(id), { method: 'DELETE' });
+  try {
+    await api('/api/forwards/' + encodeURIComponent(id), { method: 'DELETE' });
+  } catch (e) {
+    alert('Saved locally, but committing forwards.json to GitHub failed: ' + e.message);
+  }
   refreshAll();
 }
 
@@ -311,16 +319,24 @@ async function addRedactSender() {
     alert('Select a user or enter a user ID.');
     return;
   }
-  await api('/api/redact', {
-    method: 'POST',
-    body: JSON.stringify({ senderId }),
-  });
+  try {
+    await api('/api/redact', {
+      method: 'POST',
+      body: JSON.stringify({ senderId }),
+    });
+  } catch (e) {
+    alert('Saved locally, but committing forwards.json to GitHub failed: ' + e.message);
+  }
   document.getElementById('redactUserInput').value = '';
   refreshAll();
 }
 
 async function removeRedactSender(id) {
-  await api('/api/redact/' + encodeURIComponent(id), { method: 'DELETE' });
+  try {
+    await api('/api/redact/' + encodeURIComponent(id), { method: 'DELETE' });
+  } catch (e) {
+    alert('Saved locally, but committing forwards.json to GitHub failed: ' + e.message);
+  }
   refreshAll();
 }
 

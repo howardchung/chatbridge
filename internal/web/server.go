@@ -284,18 +284,6 @@ func (s *Server) Handler() http.Handler {
 		writeJSON(w, 200, map[string]any{"ok": true, "rooms": s.hub.ListRooms(r.Context())})
 	})
 
-	mux.HandleFunc("GET /api/forwards/export", func(w http.ResponseWriter, r *http.Request) {
-		raw, err := s.hub.State.MarshalPrettyJSON()
-		if err != nil {
-			writeJSON(w, 500, map[string]string{"error": err.Error()})
-			return
-		}
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.Header().Set("Content-Disposition", `attachment; filename="forwards.json"`)
-		w.WriteHeader(200)
-		_, _ = w.Write(raw)
-	})
-
 	mux.HandleFunc("POST /api/forwards", func(w http.ResponseWriter, r *http.Request) {
 		var pair relay.ForwardPair
 		if err := json.NewDecoder(r.Body).Decode(&pair); err != nil {
@@ -381,4 +369,3 @@ func (s *Server) Handler() http.Handler {
 		mux.ServeHTTP(w, r)
 	})
 }
-

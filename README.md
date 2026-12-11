@@ -26,7 +26,8 @@ When a bridge receives a message on one platform, it passes the event to `RelayM
 | `internal/relay/hub.go` | Initializes/starts all 3 bridges, routes relayed messages, syncs Discord/Signal portals, runs hourly DB pruning |
 | `internal/relay/media.go` | Ephemeral in-memory media store (2-minute TTL) |
 | `internal/relay/state.go` | Loads/saves `forwards.json` (`forwards` pairs and `redactSenders`) |
-| `internal/web/server.go` | Control panel APIs (`/api/status`, `/api/sync`, `/api/auth/*`, `/api/forwards`, `/api/redact`, `/api/forwards/export`) and optional Basic Auth guard |
+| `internal/web/server.go` | Control panel APIs (`/api/status`, `/api/sync`, `/api/auth/*`, `/api/forwards`, `/api/redact`) and optional Basic Auth guard |
+| `internal/relay/github.go` | Commits `forwards.json` changes to GitHub via the Contents API when `GITHUB_TOKEN` is set |
 | `web/setup.html` | Static control panel UI (served from disk—editable without rebuilding the Go binary) |
 | `forwards.json` | Chat forwarding pairs (`platform:<nativeId>`) and top-level `redactSenders` list |
 | `lib/libsignal_ffi.a.gz` | Prebuilt `libsignal-ffi` static archive reused by Docker and local builds (avoids rebuilding Rust) |
@@ -63,6 +64,10 @@ Pairs use permanent native platform IDs (`discord:<channelId>`, `meta:<threadId>
 | `FORWARDS_FILE` | `./forwards.json` | Path to forwarding & redaction config |
 | `SETUP_HTML` | `web/setup.html` | Path to the static setup UI HTML file |
 | `SETUP_PASSWORD` | *(unset)* | When set, protects `/`, `/setup`, and `/api/*` with HTTP Basic Auth (leaves `/health` open) |
+| `GITHUB_TOKEN` | *(unset)* | When set, every `forwards.json` change is also committed to GitHub (tagged `[skip ci]`). Needs Contents read/write on the repo (fine-grained PAT) or `repo` scope (classic PAT). Falls back to `GH_TOKEN` |
+| `GITHUB_REPO` | `howardchung/chatbridge` | `owner/repo` that receives `forwards.json` commits |
+| `GITHUB_BRANCH` | `master` | Branch to commit `forwards.json` to |
+| `GITHUB_FORWARDS_PATH` | `forwards.json` | Path of the config file inside `GITHUB_REPO` |
 
 ## Local Development
 
@@ -78,7 +83,7 @@ Open **`http://localhost:3000/setup`** to:
 - Connect **Discord**, **Messenger**, and **Signal**
 - Sync and pair chats
 - Manage **Redacted Users**
-- Click **Export forwards.json** to download your updated config for git
+- Pair chats / manage redacted users — changes save to `forwards.json` locally and, when `GITHUB_TOKEN` is set, are automatically committed to GitHub (commit message tagged `[skip ci]`)
 
 > **Note:** Do not run local dev and production simultaneously with the same `signal.db` / `meta.db`—Signal and Messenger E2EE ratchets will desync if two instances share one linked device.
 
@@ -91,6 +96,7 @@ dokku apps:create chatbridge
 dokku storage:ensure-directory chatbridge
 dokku storage:mount chatbridge /var/lib/dokku/data/storage/chatbridge:/data
 dokku config:set chatbridge SETUP_PASSWORD="your-strong-password"
+dokku config:set chatbridge GITHUB_TOKEN="your-fine-grained-pat"
 dokku builder:set chatbridge selected dockerfile
 dokku ports:set chatbridge http:80:5000
 ```
@@ -101,4 +107,4 @@ Deploy from your local machine:
 git push dokku master
 ```
 
-On first boot, any `data/*.db` files in the repo are copied from `/app/seed-data/` into the persistent `/data/` volume only if they don't already exist—so initial logins work immediately while live ratcheted keys persist across subsequent deploys.
+On first boot, any `data/*.db` files present in `/app/seed-data/` are copied into the persistent `/data/` volume only if they don't already exist. The databases contain platform credentials, so they are **not committed to git** (gitignored) — either log in fresh via the setup panel on first boot, or supply seed databases locally outside of git; live ratcheted keys then persist in the volume across deploys.
