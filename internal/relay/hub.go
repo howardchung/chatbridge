@@ -3,8 +3,10 @@ package relay
 import (
 	"context"
 	"fmt"
+	"html"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -383,6 +385,9 @@ func (h *Hub) RelayMessage(sourceConn *RelayMatrixConnector, sourceRoomID id.Roo
 	redact := h.State.ShouldRedactSender(senderKey)
 
 	msgContent := formatRelayedContent(senderName, sourceConn.Label, orig, redact)
+	if !redact && sourceConn.Platform == "discord" {
+		h.resolveDiscordMentions(ctx, sourceConn, sourcePortal, msgContent)
+	}
 	evt := &event.Event{
 		Sender:    BotUserID,
 		Type:      event.EventMessage,
@@ -399,6 +404,130 @@ func (h *Hub) RelayMessage(sourceConn *RelayMatrixConnector, sourceRoomID id.Roo
 		Msg("Relaying message")
 
 	targetEntry.Bridge.QueueMatrixEvent(ctx, evt)
+}
+
+var (
+	discordRawUserMentionRe     = regexp.MustCompile(`<@!?(\d{17,20})>`)
+	discordHTMLUserMentionRe    = regexp.MustCompile(`&lt;@!?(\d{17,20})&gt;`)
+	discordPlainUserMentionRe   = regexp.MustCompile(`@(\d{17,20})\b`)
+	discordRawRoleMentionRe     = regexp.MustCompile(`<@&(\d{17,20})>`)
+	discordHTMLRoleMentionRe    = regexp.MustCompile(`&lt;@&amp;(\d{17,20})&gt;`)
+	discordRawChannelMentionRe  = regexp.MustCompile(`<#(\d{17,20})>`)
+	discordHTMLChannelMentionRe = regexp.MustCompile(`&lt;#(\d{17,20})&gt;`)
+)
+
+func replaceDiscordMentionsText(
+	msg *event.MessageEventContent,
+	resolveUser func(id string) string,
+	resolveRole func(id string) string,
+	resolveChannel func(id string) string,
+) {
+	if msg == nil {
+		return
+	}
+
+	replaceSubmatch := func(re *regexp.Regexp, s, prefix string, escape bool, resolve func(string) string) string {
+		return re.ReplaceAllStringFunc(s, func(match string) string {
+			sub := re.FindStringSubmatch(match)
+			if len(sub) < 2 {
+				return match
+			}
+			name := resolve(sub[1])
+			if name == "" {
+				return match
+			}
+			if escape {
+				name = html.EscapeString(name)
+			}
+			return prefix + name
+		})
+	}
+
+	if msg.Body != "" {
+		msg.Body = replaceSubmatch(discordRawUserMentionRe, msg.Body, "@", false, resolveUser)
+		msg.Body = replaceSubmatch(discordPlainUserMentionRe, msg.Body, "@", false, resolveUser)
+		msg.Body = replaceSubmatch(discordRawRoleMentionRe, msg.Body, "@", false, resolveRole)
+		msg.Body = replaceSubmatch(discordRawChannelMentionRe, msg.Body, "#", false, resolveChannel)
+	}
+	if msg.FormattedBody != "" {
+		msg.FormattedBody = replaceSubmatch(discordHTMLUserMentionRe, msg.FormattedBody, "@", true, resolveUser)
+		msg.FormattedBody = replaceSubmatch(discordPlainUserMentionRe, msg.FormattedBody, "@", true, resolveUser)
+		msg.FormattedBody = replaceSubmatch(discordHTMLRoleMentionRe, msg.FormattedBody, "@", true, resolveRole)
+		msg.FormattedBody = replaceSubmatch(discordHTMLChannelMentionRe, msg.FormattedBody, "#", true, resolveChannel)
+	}
+}
+
+func (h *Hub) resolveDiscordMentions(ctx context.Context, sourceConn *RelayMatrixConnector, sourcePortal *bridgev2.Portal, msg *event.MessageEventContent) {
+	if msg == nil || (msg.Body == "" && msg.FormattedBody == "") {
+		return
+	}
+
+	var guildID string
+	if meta, ok := sourcePortal.Metadata.(*discordid.PortalMetadata); ok && meta != nil {
+		guildID = meta.GuildID
+	}
+
+	var login *bridgev2.UserLogin
+	var dc *discordconn.DiscordClient
+	if logins := sourceConn.Bridge.GetAllCachedUserLogins(); len(logins) > 0 {
+		login = logins[0]
+		dc, _ = login.Client.(*discordconn.DiscordClient)
+	}
+
+	userCache := make(map[string]string)
+	resolveUser := func(uid string) string {
+		if name, ok := userCache[uid]; ok {
+			return name
+		}
+		var name string
+		ghost, _ := sourceConn.Bridge.GetGhostByID(ctx, discordid.MakeUserID(uid))
+		if ghost != nil {
+			if ghost.Name == "" && login != nil {
+				ghost.UpdateInfoIfNecessary(ctx, login, bridgev2.RemoteEventUnknown)
+			}
+			name = ghost.Name
+		}
+		if name == "" && dc != nil && dc.Session != nil {
+			if guildID != "" && dc.Session.State != nil {
+				if member, err := dc.Session.State.Member(guildID, uid); err == nil && member != nil {
+					if member.Nick != "" {
+						name = member.Nick
+					} else if member.User != nil {
+						name = member.User.DisplayName()
+					}
+				}
+			}
+			if name == "" {
+				if u, err := dc.Session.User(uid); err == nil && u != nil {
+					name = u.DisplayName()
+				}
+			}
+		}
+		userCache[uid] = name
+		return name
+	}
+
+	resolveRole := func(rid string) string {
+		if guildID == "" || dc == nil || dc.Session == nil || dc.Session.State == nil {
+			return ""
+		}
+		if role, err := dc.Session.State.Role(guildID, rid); err == nil && role != nil {
+			return role.Name
+		}
+		return ""
+	}
+
+	resolveChannel := func(cid string) string {
+		if dc == nil || dc.Session == nil || dc.Session.State == nil {
+			return ""
+		}
+		if ch, err := dc.Session.State.Channel(cid); err == nil && ch != nil {
+			return ch.Name
+		}
+		return ""
+	}
+
+	replaceDiscordMentionsText(msg, resolveUser, resolveRole, resolveChannel)
 }
 
 func (h *Hub) ListRooms(ctx context.Context) []RoomSummary {
