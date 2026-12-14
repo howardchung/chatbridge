@@ -18,6 +18,7 @@ import (
 	"maunium.net/go/mautrix/bridgev2"
 	"maunium.net/go/mautrix/bridgev2/bridgeconfig"
 	"maunium.net/go/mautrix/bridgev2/commands"
+	"maunium.net/go/mautrix/bridgev2/database"
 	"maunium.net/go/mautrix/bridgev2/networkid"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
@@ -153,8 +154,13 @@ func (h *Hub) StartAll(ctx context.Context) error {
 
 	// Sync Discord guild channels & Signal groups once initial connections settle
 	go func() {
-		time.Sleep(5 * time.Second)
-		h.SyncPortals(context.Background())
+		for attempt := 0; attempt < 6; attempt++ {
+			time.Sleep(5 * time.Second)
+			h.SyncPortals(context.Background())
+			if h.discordGuildsSynced() {
+				return
+			}
+		}
 	}()
 
 	// Hourly cleanup of old message metadata rows (>24h) so SQLite DBs stay bounded
@@ -186,6 +192,32 @@ func (h *Hub) pruneMessagesLoop() {
 	}
 }
 
+func (h *Hub) discordGuildsSynced() bool {
+	h.mu.RLock()
+	entry := h.Bridges["discord"]
+	h.mu.RUnlock()
+	if entry == nil {
+		return true
+	}
+	logins := entry.Bridge.GetAllCachedUserLogins()
+	if len(logins) == 0 {
+		return true
+	}
+	for _, login := range logins {
+		dc, ok := login.Client.(*discordconn.DiscordClient)
+		if !ok || dc == nil || dc.Session == nil || dc.Session.State == nil {
+			return false
+		}
+		dc.Session.State.RLock()
+		n := len(dc.Session.State.Guilds)
+		dc.Session.State.RUnlock()
+		if n == 0 {
+			return false
+		}
+	}
+	return true
+}
+
 // SyncPortals materializes portals for Discord guild text channels and Signal groups
 // that aren't created eagerly by default.
 func (h *Hub) SyncPortals(ctx context.Context) {
@@ -196,7 +228,36 @@ func (h *Hub) SyncPortals(ctx context.Context) {
 			if !ok || dc == nil || dc.Session == nil || dc.Session.State == nil {
 				continue
 			}
-			for _, guild := range dc.Session.State.Guilds {
+
+			dc.Session.State.RLock()
+			guilds := make([]*discordgo.Guild, len(dc.Session.State.Guilds))
+			copy(guilds, dc.Session.State.Guilds)
+			dc.Session.State.RUnlock()
+
+			meta, _ := login.Metadata.(*discordid.UserLoginMetadata)
+			var bridged map[string]bool
+			bridgedChanged := false
+			if meta != nil {
+				bridged = make(map[string]bool, len(meta.BridgedGuildIDs)+len(guilds))
+				for gid, v := range meta.BridgedGuildIDs {
+					bridged[gid] = v
+				}
+			}
+
+			for _, guild := range guilds {
+				if bridged != nil && !bridged[guild.ID] {
+					bridged[guild.ID] = true
+					bridgedChanged = true
+				}
+				if err := dc.Session.SubscribeGuild(discordgo.GuildSubscribeData{
+					GuildID:    guild.ID,
+					Typing:     true,
+					Activities: true,
+					Threads:    true,
+				}); err != nil {
+					h.Log.Warn().Err(err).Str("guild_id", guild.ID).Msg("Failed to subscribe to Discord guild")
+				}
+
 				channels := guild.Channels
 				if len(channels) == 0 {
 					if fetched, err := dc.Session.GuildChannels(guild.ID); err == nil {
@@ -215,6 +276,15 @@ func (h *Hub) SyncPortals(ctx context.Context) {
 					if err := portal.CreateMatrixRoom(ctx, login, nil); err != nil {
 						h.Log.Warn().Err(err).Str("channel", ch.Name).Msg("Failed to create Discord portal")
 					}
+				}
+			}
+
+			if bridgedChanged && meta != nil {
+				meta.BridgedGuildIDs = bridged
+				if err := login.Save(ctx); err != nil {
+					h.Log.Warn().Err(err).Msg("Failed to save Discord bridged guild IDs")
+				} else {
+					h.Log.Info().Int("guilds", len(bridged)).Msg("Enabled Discord guild bridging")
 				}
 			}
 		}
@@ -342,6 +412,9 @@ func (h *Hub) ListRooms(ctx context.Context) []RoomSummary {
 			continue
 		}
 		for _, p := range portals {
+			if p.RoomType == database.RoomTypeSpace {
+				continue
+			}
 			name := p.Name
 			if name == "" {
 				name = string(p.ID)
